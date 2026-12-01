@@ -1,0 +1,4 @@
+# Copy to backend.hcl and use: terraform init -backend-config=backend.hcl
+# bootstrap/bootstrap.ps1 writes this file for you
+bucket = "kv-m2-tfstate-<account-id>"
+region = "us-east-1"

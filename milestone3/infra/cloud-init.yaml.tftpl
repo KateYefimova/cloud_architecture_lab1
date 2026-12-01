@@ -1,0 +1,32 @@
+#cloud-config
+write_files:
+%{ for name, content in app_files ~}
+  - path: /opt/kv/app/${name}
+    encoding: gz+b64
+    content: ${content}
+%{ endfor ~}
+  - path: /etc/kv.env
+    content: |
+%{ for k, v in env ~}
+      ${k}=${v}
+%{ endfor ~}
+  - path: /etc/systemd/system/kv.service
+    content: |
+      [Unit]
+      Description=KV store ${role}
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      WorkingDirectory=/opt/kv/app
+      EnvironmentFile=/etc/kv.env
+      ExecStart=/opt/kv/venv/bin/uvicorn ${module}:app --host 0.0.0.0 --port 8000 --no-access-log
+      Restart=always
+      RestartSec=2
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - dnf install -y python3.11 python3.11-pip
+  - python3.11 -m venv /opt/kv/venv
+  - /opt/kv/venv/bin/pip install --no-cache-dir -r /opt/kv/app/requirements.txt
+  - systemctl daemon-reload
+  - systemctl enable --now kv.service

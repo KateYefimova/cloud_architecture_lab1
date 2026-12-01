@@ -1,0 +1,548 @@
+openapi: 3.0.3
+info:
+  title: Sharded Distributed KV Store API
+  version: 1.3.0
+  description: |
+    Public API of the Coordinator node.
+
+    * A **table** is registered first. Its definition names the partition key
+      attribute and (optionally) the sort key attribute.
+    * Every **record** is addressed by a compound primary key
+      `(partition_key, sort_key)`. The partition key decides which shard stores
+      the record; the sort key orders records inside one partition.
+    * If the table has no `sort_key_name`, `sort_key` must be omitted and the
+      primary key is just the partition key.
+
+    Operations: EXISTS, CREATE (upsert), READ, DELETE, plus QUERY (all records
+    of a single partition, ordered by sort key).
+
+    Milestone 3: every shard is a **replica set** (one leader + followers,
+    target replication factor 3). Writes go to the leader of the shard that
+    owns the partition.
+
+tags:
+  - name: tables
+    description: Table definitions
+  - name: records
+    description: CRUD over table records
+  - name: shards
+    description: |
+      Cluster membership. Every replica registers itself on start (and
+      re-registers as a heartbeat) with its `shard_id` (replica set) and
+      `replica_id`. The first replica of a shard becomes the leader, later ones
+      become followers; the coordinator pushes the role to the replica.
+      Records are placed with consistent hashing on `<table>/<partition_key>`
+      over replica sets; when a replica set joins or leaves only the partitions
+      whose owner changed are moved. Adding a follower moves nothing.
+
+paths:
+  /tables:
+    get:
+      tags: [tables]
+      summary: List registered tables
+      operationId: listTables
+      responses:
+        '200':
+          description: Registered table definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TableDefinition'
+    post:
+      tags: [tables]
+      summary: Register a new table definition
+      operationId: createTable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableDefinition'
+      responses:
+        '201':
+          description: Table successfully registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableDefinition'
+        '409':
+          description: Table with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /tables/{table_name}:
+    parameters:
+      - $ref: '#/components/parameters/TableName'
+    get:
+      tags: [tables]
+      summary: Get a table definition
+      operationId: getTable
+      responses:
+        '200':
+          description: Table definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableDefinition'
+        '404':
+          $ref: '#/components/responses/TableNotFound'
+
+  /tables/{table_name}/records:
+    parameters:
+      - $ref: '#/components/parameters/TableName'
+    post:
+      tags: [records]
+      summary: CREATE — put a record (insert or overwrite)
+      operationId: createRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Record'
+      responses:
+        '201':
+          description: Record stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrimaryKey'
+        '400':
+          description: Key does not match the table definition (e.g. sort key missing or unexpected)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/TableNotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [records]
+      summary: DELETE — remove a record by primary key
+      operationId: deleteRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimaryKey'
+      responses:
+        '204':
+          description: Record deleted
+        '404':
+          description: Table or record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tables/{table_name}/records/read:
+    parameters:
+      - $ref: '#/components/parameters/TableName'
+    post:
+      tags: [records]
+      summary: READ — get a record by primary key
+      operationId: readRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimaryKey'
+      responses:
+        '200':
+          description: Record found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Record'
+        '404':
+          description: Table or record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tables/{table_name}/records/exists:
+    parameters:
+      - $ref: '#/components/parameters/TableName'
+    post:
+      tags: [records]
+      summary: EXISTS — check whether a record is present
+      operationId: checkExists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimaryKey'
+      responses:
+        '200':
+          description: Existence status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exists]
+                properties:
+                  exists:
+                    type: boolean
+        '404':
+          $ref: '#/components/responses/TableNotFound'
+
+  /tables/{table_name}/records/query:
+    parameters:
+      - $ref: '#/components/parameters/TableName'
+    post:
+      tags: [records]
+      summary: QUERY — all records of one partition, ordered by sort key
+      description: |
+        Served by a single shard, because all records with the same partition
+        key live together. Optional `sort_key_from` / `sort_key_to` bound the
+        range (inclusive, lexicographic).
+      operationId: queryPartition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequest'
+      responses:
+        '200':
+          description: Matching records (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Record'
+        '404':
+          $ref: '#/components/responses/TableNotFound'
+
+  /shards:
+    get:
+      tags: [shards]
+      summary: List replica sets with their replicas, roles, status and record counts
+      operationId: listShards
+      responses:
+        '200':
+          description: Registered replica sets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShardInfo'
+    post:
+      tags: [shards]
+      summary: Register a replica (idempotent, also used as heartbeat)
+      operationId: registerReplica
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShardRegistration'
+      responses:
+        '201':
+          description: |
+            Replica added (or its URL changed). The first replica of a new shard
+            becomes its leader and partitions are rebalanced to it; later
+            replicas join as followers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyChange'
+        '200':
+          description: Replica was already registered with this URL (heartbeat); nothing changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyChange'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ShardUnavailable'
+
+  /shards/{shard_id}:
+    delete:
+      tags: [shards]
+      summary: Remove a whole replica set, moving its partitions to other shards
+      operationId: removeShard
+      parameters:
+        - name: shard_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Remove even if the shard is unreachable (its data is lost)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Shard removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyChange'
+        '404':
+          description: Shard is not registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/ShardUnavailable'
+
+  /shards/{shard_id}/replicas/{replica_id}:
+    delete:
+      tags: [shards]
+      summary: Remove one replica (a follower, or the last remaining replica)
+      operationId: removeReplica
+      parameters:
+        - name: shard_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: replica_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Only used when this is the last replica (then the whole shard is removed)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Replica removed and decommissioned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyChange'
+        '404':
+          description: Replica is not registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The replica is the leader and followers remain (no failover yet)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  parameters:
+    TableName:
+      name: table_name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
+
+  responses:
+    TableNotFound:
+      description: Table is not registered
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ShardUnavailable:
+      description: A shard involved in the operation did not respond
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Request body failed schema validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    TableDefinition:
+      type: object
+      required:
+        - table_name
+        - partition_key_name
+      properties:
+        table_name:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+          example: user_sessions
+        partition_key_name:
+          type: string
+          description: Name of the partition key attribute (used for sharding)
+          example: user_id
+        sort_key_name:
+          type: string
+          nullable: true
+          description: Name of the sort key attribute; omit for a simple primary key
+          example: session_timestamp
+
+    PrimaryKey:
+      type: object
+      required:
+        - partition_key
+      properties:
+        partition_key:
+          type: string
+          minLength: 1
+          example: usr_98324
+        sort_key:
+          type: string
+          nullable: true
+          description: Required iff the table defines `sort_key_name`
+          example: '1718371200'
+
+    Record:
+      allOf:
+        - $ref: '#/components/schemas/PrimaryKey'
+        - type: object
+          required:
+            - value
+          properties:
+            value:
+              type: object
+              additionalProperties: true
+              description: Arbitrary JSON document stored under the key
+              example: { status: active, device: iOS }
+
+    QueryRequest:
+      type: object
+      required:
+        - partition_key
+      properties:
+        partition_key:
+          type: string
+          minLength: 1
+          example: usr_98324
+        sort_key_from:
+          type: string
+          nullable: true
+          example: '1718000000'
+        sort_key_to:
+          type: string
+          nullable: true
+          example: '1719000000'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+
+    ShardRegistration:
+      type: object
+      required: [shard_id, url]
+      properties:
+        shard_id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+          description: Replica set this replica belongs to
+          example: shard-1
+        replica_id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+          description: Unique id of this replica (defaults to shard_id)
+          example: shard-1-a
+        url:
+          type: string
+          pattern: '^https?://'
+          example: http://shard-1-a:8000
+
+    ReplicaInfo:
+      type: object
+      properties:
+        replica_id:
+          type: string
+        url:
+          type: string
+        role:
+          type: string
+          enum: [leader, follower]
+        status:
+          type: string
+          enum: [up, down]
+        records:
+          type: integer
+          nullable: true
+
+    ShardInfo:
+      type: object
+      description: One replica set
+      properties:
+        shard_id:
+          type: string
+        leader_id:
+          type: string
+        status:
+          type: string
+          enum: [ok, degraded, unavailable]
+          description: |
+            ok = leader up and at least `replication_factor` replicas up;
+            degraded = leader up but fewer replicas; unavailable = leader down
+        replication_factor:
+          type: integer
+          example: 3
+        replicas_up:
+          type: integer
+        replicas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplicaInfo'
+
+    TopologyChange:
+      type: object
+      properties:
+        shard_id:
+          type: string
+        replica_id:
+          type: string
+        status:
+          type: string
+          enum: [registered, updated, already_registered, removed]
+        role:
+          type: string
+          enum: [leader, follower]
+        leader_id:
+          type: string
+        replicas:
+          type: integer
+        moved_partitions:
+          type: integer
+
+    Error:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          description: Human-readable error message (FastAPI format)
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
