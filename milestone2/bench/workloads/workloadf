@@ -1,0 +1,18 @@
+# Shared settings, see milestone2/BENCHMARK.md
+workload=site.ycsb.workloads.CoreWorkload
+table=usertable
+recordcount=10000
+operationcount=30000
+fieldcount=10
+fieldlength=100
+readallfields=true
+# The KV API upserts whole records, so updates carry every field
+writeallfields=true
+insertorder=hashed
+scanproportion=0
+# Workload F: read-modify-write (50/50 read/RMW), zipfian
+readproportion=0.5
+updateproportion=0
+insertproportion=0
+readmodifywriteproportion=0.5
+requestdistribution=zipfian

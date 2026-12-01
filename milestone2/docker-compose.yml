@@ -1,0 +1,35 @@
+x-shard: &shard
+  build: .
+  image: ${IMAGE:-kv-store:latest}
+  command: ["uvicorn", "shard:app", "--host", "0.0.0.0", "--port", "8000"]
+  restart: unless-stopped
+  depends_on: [coordinator]
+
+services:
+  coordinator:
+    build: .
+    image: ${IMAGE:-kv-store:latest}
+    command: ["uvicorn", "coordinator:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    ports: ["8000:8000"]
+
+  shard-1:
+    <<: *shard
+    environment:
+      SHARD_ID: shard-1
+      SHARD_URL: http://shard-1:8000
+      COORDINATOR_URL: http://coordinator:8000
+
+  shard-2:
+    <<: *shard
+    environment:
+      SHARD_ID: shard-2
+      SHARD_URL: http://shard-2:8000
+      COORDINATOR_URL: http://coordinator:8000
+
+  shard-3:
+    <<: *shard
+    environment:
+      SHARD_ID: shard-3
+      SHARD_URL: http://shard-3:8000
+      COORDINATOR_URL: http://coordinator:8000
