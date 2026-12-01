@@ -1,0 +1,4 @@
+milestone1/terraform/.terraform.lock.hcl
+milestone1/terraform/.terraform
+milestone1/terraform/terraform.tfstate
+milestone1/terraform/terraform.tfstate.backup
