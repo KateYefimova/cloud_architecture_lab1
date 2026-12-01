@@ -1,0 +1,62 @@
+Command line: -t -db kv.ShardedKVClient -P /home/ec2-user/bench/workloads/workloadd -p kv.url=http://10.100.1.10:8000 -threads 16
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+[OVERALL], RunTime(ms), 100304
+[OVERALL], Throughput(ops/sec), 299.0907640772053
+[TOTAL_GCS_G1_Young_Generation], Count, 53
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 94
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.09371510607752433
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 53
+[TOTAL_GC_TIME], Time(ms), 94
+[TOTAL_GC_TIME_%], Time(%), 0.09371510607752433
+[READ], Operations, 28576
+[READ], AverageLatency(us), 52073.538913773795
+[READ], MinLatency(us), 3444
+[READ], MaxLatency(us), 4018175
+[READ], 95thPercentileLatency(us), 113343
+[READ], 99thPercentileLatency(us), 161151
+[READ], Return=OK, 28576
+[READ], Return=SERVICE_UNAVAILABLE, 1
+[CLEANUP], Operations, 16
+[CLEANUP], AverageLatency(us), 0.5
+[CLEANUP], MinLatency(us), 0
+[CLEANUP], MaxLatency(us), 1
+[CLEANUP], 95thPercentileLatency(us), 1
+[CLEANUP], 99thPercentileLatency(us), 1
+[INSERT], Operations, 1423
+[INSERT], AverageLatency(us), 49388.6830639494
+[INSERT], MinLatency(us), 3590
+[INSERT], MaxLatency(us), 240127
+[INSERT], 95thPercentileLatency(us), 111743
+[INSERT], 99thPercentileLatency(us), 154239
+[INSERT], Return=OK, 1423
+[READ-FAILED], Operations, 1
+[READ-FAILED], AverageLatency(us), 42704.0
+[READ-FAILED], MinLatency(us), 42688
+[READ-FAILED], MaxLatency(us), 42719
+[READ-FAILED], 95thPercentileLatency(us), 42719
+[READ-FAILED], 99thPercentileLatency(us), 42719

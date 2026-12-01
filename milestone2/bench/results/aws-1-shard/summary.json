@@ -1,0 +1,118 @@
+{
+  "label": "aws-1-shard",
+  "url": "http://10.100.1.10:8000",
+  "threads": 16,
+  "shards": 1,
+  "phases": {
+    "load": {
+      "throughput_ops_s": 282.0556213685339,
+      "ops": {
+        "INSERT": {
+          "count": 10000,
+          "avg_us": 55040.9322,
+          "p95_us": 119615.0,
+          "p99_us": 187519.0,
+          "errors": 0
+        }
+      }
+    },
+    "workloada": {
+      "throughput_ops_s": 304.37385225693214,
+      "ops": {
+        "READ": {
+          "count": 15148,
+          "avg_us": 51861.335423818324,
+          "p95_us": 115903.0,
+          "p99_us": 178815.0,
+          "errors": 0
+        },
+        "UPDATE": {
+          "count": 14852,
+          "avg_us": 51849.05298949636,
+          "p95_us": 116415.0,
+          "p99_us": 177023.0,
+          "errors": 0
+        }
+      }
+    },
+    "workloadb": {
+      "throughput_ops_s": 294.78524894614276,
+      "ops": {
+        "READ": {
+          "count": 28561,
+          "avg_us": 53430.877630335075,
+          "p95_us": 117951.0,
+          "p99_us": 176767.0,
+          "errors": 0
+        },
+        "UPDATE": {
+          "count": 1439,
+          "avg_us": 53608.57331480194,
+          "p95_us": 122623.0,
+          "p99_us": 178943.0,
+          "errors": 0
+        }
+      }
+    },
+    "workloadc": {
+      "throughput_ops_s": 294.224375508763,
+      "ops": {
+        "READ": {
+          "count": 30000,
+          "avg_us": 53588.80006666666,
+          "p95_us": 118847.0,
+          "p99_us": 169215.0,
+          "errors": 0
+        }
+      }
+    },
+    "workloadf": {
+      "throughput_ops_s": 197.0068098687278,
+      "ops": {
+        "READ": {
+          "count": 30000,
+          "avg_us": 53091.909466666664,
+          "p95_us": 115839.0,
+          "p99_us": 191487.0,
+          "errors": 0
+        },
+        "READ-MODIFY-WRITE": {
+          "count": 15119,
+          "avg_us": 105962.83867980687,
+          "p95_us": 197887.0,
+          "p99_us": 267519.0,
+          "errors": 0
+        },
+        "UPDATE": {
+          "count": 15119,
+          "avg_us": 53099.48085190819,
+          "p95_us": 119423.0,
+          "p99_us": 193535.0,
+          "errors": 0
+        }
+      }
+    },
+    "workloadd": {
+      "throughput_ops_s": 299.0907640772053,
+      "ops": {
+        "READ": {
+          "count": 28576,
+          "avg_us": 52073.538913773795,
+          "p95_us": 113343.0,
+          "p99_us": 161151.0,
+          "errors": 1
+        },
+        "INSERT": {
+          "count": 1423,
+          "avg_us": 49388.6830639494,
+          "p95_us": 111743.0,
+          "p99_us": 154239.0,
+          "errors": 0
+        }
+      }
+    }
+  },
+  "records_per_shard": {
+    "shard-1": 11423
+  }
+}

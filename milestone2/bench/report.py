@@ -1,7 +1,3 @@
-"""Turn bench/results/*/summary.json into markdown tables.
-
-    python bench/report.py local-single-node local-1-shard local-3-shards
-"""
 import json
 import sys
 from pathlib import Path

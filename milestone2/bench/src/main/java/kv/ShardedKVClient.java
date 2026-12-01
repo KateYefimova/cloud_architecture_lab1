@@ -19,26 +19,8 @@ import site.ycsb.DBException;
 import site.ycsb.Status;
 import site.ycsb.StringByteIterator;
 
-/**
- * YCSB binding for the sharded KV store: every YCSB operation is one HTTP call
- * to the coordinator's public API (api-spec.yaml).
- *
- * <p>Mapping: YCSB table = KV table (simple primary key, no sort key),
- * YCSB key = partition_key, YCSB fields = the JSON value.
- *
- * <ul>
- *   <li>insert / update -> POST /tables/{t}/records (upsert of the whole value; run
- *       workloads with writeallfields=true so an update carries every field)
- *   <li>read            -> POST /tables/{t}/records/read
- *   <li>delete          -> DELETE /tables/{t}/records
- *   <li>scan            -> not supported (no cross-partition range scan), so workload E is skipped
- * </ul>
- *
- * <p>Properties: kv.url (default http://127.0.0.1:8000), kv.timeout.ms (default 10000).
- */
 public class ShardedKVClient extends DB {
   private static final ObjectMapper JSON = new ObjectMapper();
-  // One HttpClient (connection pool) shared by all YCSB threads.
   private static volatile HttpClient http;
   private static final Set<String> CREATED_TABLES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 

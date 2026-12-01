@@ -1,4 +1,3 @@
-# Coordinator: public API for clients, plus shard heartbeats from inside the VPC.
 resource "aws_security_group" "coordinator" {
   name        = "${var.project}-coordinator"
   description = "KV coordinator: API for clients and shard registration"
@@ -6,7 +5,6 @@ resource "aws_security_group" "coordinator" {
   tags        = { Name = "${var.project}-coordinator" }
 }
 
-# Shards: reachable ONLY from the coordinator.
 resource "aws_security_group" "shard" {
   name        = "${var.project}-shard"
   description = "KV shard: internal API, coordinator only"
@@ -54,7 +52,6 @@ resource "aws_vpc_security_group_ingress_rule" "ssh" {
   cidr_ipv4         = each.value[1]
 }
 
-# Outbound: needed to install Python packages from PyPI on boot.
 resource "aws_vpc_security_group_egress_rule" "all" {
   for_each          = { coordinator = aws_security_group.coordinator.id, shard = aws_security_group.shard.id }
   security_group_id = each.value

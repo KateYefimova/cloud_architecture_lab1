@@ -19,7 +19,16 @@ client ──HTTP──► coordinator ──/internal/*──► shard-1
 | `shard.py` | Shard node; registers itself in the coordinator, then heartbeats |
 | `storage.py` | In-memory storage engine (used by single-node mode and by shards) |
 | `infra/` | Terraform for AWS (Task 5) |
+| `.github/workflows/milestone2.yml` (repo root) | CI/CD pipeline (Task 6) |
+| `bench/`, `BENCHMARK.md` | YCSB binding and the M2 baseline numbers (Task 7) |
 | `tests/` | 27 tests: API in single-node and 3-shard mode, ring, sharding |
+| `VERIFICATION.md` | Step-by-step checks for every task, including AWS Academy |
+
+Design decisions are recorded in `../adr/`:
+- ADR-004 — compute layout and code delivery;
+- ADR-005 — API protocol and format;
+- ADR-006 — hash function and virtual nodes;
+- ADR-007 — partition key strategy.
 
 ## Design in short
 - **Placement key** is `<table>/<partition_key>`. All sort keys of a
@@ -104,14 +113,20 @@ State is kept in S3 (`use_lockfile = true` for S3-native locking), so the
 pipeline and a laptop see the same infrastructure. A `concurrency` group makes
 sure two applies never run at once.
 
-### One-time setup
-1. **Create the state bucket** (once, from a laptop, with the AWS Academy
-   profile active):
+### Setup
+The AWS Academy sandbox deletes everything between lab sessions, including
+the network stack and the bucket. So repeat step 1 whenever the sandbox has
+been reset, and update the three AWS secrets from step 2 every session.
+1. **Create the network stack and the state bucket** (from a laptop, with the
+   AWS Academy profile active):
+   ```powershell
+   aws cloudformation deploy --template-file milestone1/as/t.yaml --stack-name milestone1-network
+   ```
    ```powershell
    cd milestone2\infra\bootstrap
    .\bootstrap.ps1 -Owner <your-name>      # prints the bucket, writes ..\backend.hcl
    ```
-   This step is an AWS CLI script, not Terraform. In the sandbox, the
+   The bucket is created by an AWS CLI script, not by Terraform. In the sandbox, the
    `voclabs` role is denied `s3:GetBucketObjectLockConfiguration`, and the
    Terraform `aws_s3_bucket` resource calls it on every create and refresh.
    The S3 backend itself does not need that call.
@@ -134,6 +149,7 @@ sure two applies never run at once.
    | `CLIENT_CIDRS` | `["203.0.113.7/32"]` | your IP, to call the API yourself |
    | `AWS_REGION` | `us-east-1` | default `us-east-1` |
    | `SHARD_COUNT` | `3` | default `3` |
+   | `KEY_NAME` | `vockey` | must equal `key_name` in your `terraform.tfvars`, or CI and the laptop keep replacing the instances |
 3. **Optional:** in Settings → Environments → `aws`, add *Required reviewers*.
    Every deploy and destroy then waits for a manual approval.
 
@@ -143,3 +159,14 @@ secrets, so they must be refreshed at the start of each lab session.
 
 Step-by-step verification of all tasks, including AWS Academy: see
 [VERIFICATION.md](VERIFICATION.md).
+
+## Benchmark (Task 7)
+YCSB 0.17.0 with a custom binding (`bench/`) ran from a client instance
+inside the VPC, against 1 and 3 shards. Results and analysis:
+[BENCHMARK.md](BENCHMARK.md). In short:
+- **Throughput:** ~300 ops/s.
+- **Average latency:** ~50 ms at 16 client threads.
+- **Scaling:** 3 shards are only 3–8% faster than 1 shard, because the
+  single-process coordinator saturates one core.
+
+This is the baseline for M3 and M5.

@@ -1,7 +1,3 @@
-# Optional YCSB client inside the VPC (Task 7). Benchmarking from a laptop
-# would measure internet latency to us-east-1, not the store.
-# Enable with -var bench_client=true -var key_name=vockey, then see BENCHMARK.md.
-
 resource "aws_security_group" "bench" {
   count       = var.bench_client ? 1 : 0
   name        = "${var.project}-bench"

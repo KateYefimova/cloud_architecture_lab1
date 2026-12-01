@@ -1,19 +1,3 @@
-<#
-One-time setup: the S3 bucket that holds the Terraform state of milestone2/infra
-(shared by CI and laptops). Safe to run again: an existing bucket is reused.
-
-    $env:AWS_PROFILE = "academy"; $env:AWS_REGION = "us-east-1"
-    .\bootstrap.ps1 -Owner kate-yefimova
-
-Why a script and not Terraform: the AWS provider's aws_s3_bucket always reads
-the bucket's Object Lock configuration (on create and on every refresh), and
-in the AWS Academy sandbox the voclabs role has an explicit deny on
-s3:GetBucketObjectLockConfiguration. Terraform cannot manage a bucket there at
-all; the calls below only need Create/Put permissions. The S3 *backend* does
-not make that call, so storing state in the bucket works.
-
-Writes ..\backend.hcl so `terraform init -backend-config=backend.hcl` works.
-#>
 param(
     [Parameter(Mandatory = $true)] [string] $Owner,
     [string] $Region = "us-east-1"
@@ -39,8 +23,6 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "ok    bucket created"
 }
 
-# Hardening. New buckets already block public access and encrypt with SSE-S3
-# by default, so a denied call here is reported but not fatal.
 function Set-BucketOption([string] $What, [scriptblock] $Command) {
     & $Command | Out-Null
     if ($LASTEXITCODE -eq 0) { Write-Host "ok    $What" } else { Write-Warning "$What failed (not fatal)" }

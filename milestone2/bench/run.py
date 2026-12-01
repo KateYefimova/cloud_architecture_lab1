@@ -1,16 +1,3 @@
-"""Run YCSB against the KV store and collect the numbers.
-
-Against a running cluster (e.g. the AWS deployment):
-    python bench/run.py --url http://<coordinator>:8000 --label aws-3-shards
-
-Spin up a local cluster first (coordinator + N shards on 127.0.0.1):
-    python bench/run.py --local-shards 3 --label local-3-shards
-    python bench/run.py --local-shards 0 --label local-single-node
-
-Raw YCSB output goes to bench/results/<label>/, a summary to
-bench/results/<label>/summary.json. Requires Java 17+ and the binding jar
-(cd bench && mvn -q package).
-"""
 import argparse
 import json
 import os
@@ -46,7 +33,6 @@ def wait_ready(url, shards, timeout=60):
 
 
 def start_local(shards, port=9100):
-    """Coordinator on :port, shards on :port+1.. (uvicorn, no access log)."""
     py = sys.executable
     procs, env = [], dict(os.environ)
     log = open(BENCH / "results" / "cluster.log", "w")
@@ -65,9 +51,6 @@ def start_local(shards, port=9100):
 def ycsb(phase, workload, url, threads, out_file, extra):
     jvm = []
     if os.name == "nt":
-        # JDK's HttpClient opens an internal pipe via a Unix domain socket in the
-        # temp dir; that fails when the user profile path has non-ASCII chars
-        # (even via its 8.3 short name), so point it at an ASCII directory.
         tmp = tempfile.gettempdir()
         if not tmp.isascii() or "~" in tmp:
             tmp = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Temp")
@@ -84,7 +67,6 @@ def ycsb(phase, workload, url, threads, out_file, extra):
 
 
 def parse(out_file):
-    """[SECTION], metric, value lines -> {section: {metric: value}}"""
     res = {}
     for line in open(out_file):
         m = re.match(r"^\[([A-Z\-_]+)\], ([^,]+), (.+)$", line.strip())

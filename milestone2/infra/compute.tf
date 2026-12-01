@@ -9,7 +9,6 @@ data "aws_ami" "al2023" {
 }
 
 locals {
-  # CI passes an unset GitHub variable as ""; treat it like null (no key pair).
   key_name = var.key_name == "" ? null : var.key_name
 
   app_dir = "${path.module}/.."

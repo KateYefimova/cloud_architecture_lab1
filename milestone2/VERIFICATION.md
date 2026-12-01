@@ -109,10 +109,15 @@ Smoke-тест, той самий, що запускає CI:
    aws sts get-caller-identity     # Arn має містити assumed-role/voclabs/...
    ```
 4. **Пам'ятайте про термін дії.** Креденшели діють, лише поки триває сесія
-   (кілька годин). Після **Start Lab** у новій сесії повторіть крок 2. Інстанси
-   між сесіями зупиняються.
+   (кілька годин). Після **Start Lab** у новій сесії повторіть крок 2.
+5. **Sandbox очищається між сесіями.** Перевірено 01.12.2026: AWS Academy
+   видалив **усе** — інстанси, CloudFormation-стек мережі і S3-бакет зі станом.
+   Тому на початку кожної сесії, якщо `aws cloudformation describe-stacks
+   --stack-name milestone1-network` повертає `does not exist`, повторіть два
+   кроки нижче і `terraform init -reconfigure -backend-config=backend.hcl`.
+   Відновлення займає ~2 хвилини.
 
-### Мережа з milestone1 в `us-east-1` (один раз)
+### Мережа з milestone1 в `us-east-1` (на кожній сесії, якщо її немає)
 Стек застосунку читає VPC з CloudFormation-стека `milestone1-network`, тому
 цей стек має існувати в `us-east-1`:
 ```powershell
@@ -122,7 +127,7 @@ aws cloudformation describe-stacks --stack-name milestone1-network --query "Stac
 ```
 Очікуються виходи `VpcId`, `PublicSubnetId` і `PrivateSubnetId`.
 
-### Бакет для стану Terraform (один раз)
+### Бакет для стану Terraform (на кожній сесії, якщо його немає)
 Профіль `academy` має бути ввімкнений у цьому вікні.
 ```powershell
 cd milestone2\infra\bootstrap
@@ -187,10 +192,10 @@ Invoke-RestMethod "$U/shards"       # 3 шарди, status: up
 - **Відтворюваність.** Виконайте `terraform destroy`, потім `terraform apply` і
   засічіть час.
 
-> Після рестарту лабораторної сесії інстанси запускаються знову, але з новим
-> публічним IP і порожньою пам'яттю. Шарди самі перереєструються в
-> координаторі. Новий URL отримаєте так:
-> `terraform apply -refresh-only`, потім `terraform output coordinator_url`.
+> Після завершення лабораторної сесії sandbox очищається повністю (див. розділ
+> про підготовку сесії). У новій сесії інфраструктура відтворюється з нуля:
+> мережевий стек → `bootstrap.ps1` → `terraform init -reconfigure` →
+> `terraform apply`. Дані в пам'яті при цьому зникають, що для M2 очікувано.
 
 ---
 
@@ -206,6 +211,7 @@ Invoke-RestMethod "$U/shards"       # 3 шарди, status: up
      | `TF_OWNER` | `<ваше-ім'я>` |
      | `AWS_REGION` | `us-east-1` |
      | `CLIENT_CIDRS` | `["<ваш IP>/32"]` |
+     | `KEY_NAME` | `vockey` (те саме, що `key_name` у `terraform.tfvars`) |
    - **Необов'язково:** у **Settings → Environments** створіть `aws` і додайте
      *Required reviewers*. Тоді кожен деплой чекатиме вашого підтвердження.
 2. **Push у `main`.** Закомітьте й запуште зміни в `milestone2/`. У вкладці
@@ -269,7 +275,8 @@ Terraform знищить шарди, координатор про це не д�
    ```powershell
    .\.venv\Scripts\python.exe bench\report.py aws-1-shard aws-3-shards
    ```
-   Додайте результат у `BENCHMARK.md`. Це baseline M2 для порівняння в M3 і M5.
+   Зведені результати M2 вже є в [BENCHMARK.md](BENCHMARK.md). Це baseline
+   для порівняння в M3 і M5.
 
 ---
 
@@ -278,5 +285,7 @@ Terraform знищить шарди, координатор про це не д�
 cd milestone2\infra
 terraform destroy          # або Actions → Run workflow → destroy
 ```
-Бакет зі станом лишається, бо в нього `prevent_destroy`. Мережевий стек
-`milestone1-network` можна лишити: VPC без інстансів безкоштовна.
+Мережевий стек `milestone1-network` і бакет зі станом можна лишити: VPC без
+інстансів безкоштовна, а бакет коштує копійки. Але після завершення сесії
+AWS Academy однаково видалить усе, тож наступну сесію починайте з перевірки,
+чи вони ще існують.

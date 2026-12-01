@@ -8,9 +8,6 @@ terraform {
     }
   }
 
-  # State lives in S3 (bucket from bootstrap/bootstrap.ps1), shared by CI and laptops.
-  # Partial config: bucket/region come from backend.hcl locally or from
-  # -backend-config in CI. use_lockfile = S3-native locking, no DynamoDB.
   backend "s3" {
     key          = "milestone2/app.tfstate"
     use_lockfile = true

@@ -64,9 +64,12 @@ The VPC comes from the Milestone 1 CloudFormation stack `milestone1-network`
   - Shards have public IPs, even though no inbound rules allow access through them.
   - In the sandbox, CI uses temporary keys with a session token. These have
     to be refreshed in the GitHub secrets at the start of each lab session.
-  - When a lab session ends, the instances stop. On the next start the public
-    IP changes and the in-memory data is gone, so run
-    `terraform apply -refresh-only` (or the pipeline) to get the new URL.
+  - When a lab session ends, AWS Academy wipes the sandbox. On 2026-12-01 we
+    observed that the instances were terminated, and the
+    `milestone1-network` stack and the state bucket were deleted. Every new
+    session starts from nothing: network stack (~45 s), `bootstrap.ps1`
+    (~26 s), then `terraform init -reconfigure` and `apply` (~35 s, plus ~60 s
+    for cloud-init). This is a strong argument for keeping all of it in code.
   - The Terraform state bucket is created by an AWS CLI script
     (`infra/bootstrap/bootstrap.ps1`), not by Terraform. The sandbox denies
     `s3:GetBucketObjectLockConfiguration`, and the `aws_s3_bucket` resource
